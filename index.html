@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Voice Khata</title>
+<style>
+:root{--bg:#0d0f14;--panel:#161922;--line:#262b38;--ink:#f5f6fa;--muted:#9aa1b2;--gold:#f7c948;--red:#ff4d6d;--green:#2ec4b6}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 system-ui,"Noto Sans Devanagari",sans-serif}
+.wrap{max-width:520px;margin:0 auto;padding:20px 16px 90px}
+header{display:flex;justify-content:space-between;align-items:center}
+h1{font-size:26px;margin:0;letter-spacing:-.01em}
+.dot{color:var(--gold)}
+.link{background:none;border:0;color:var(--muted);font-size:14px;cursor:pointer;text-decoration:underline}
+.seg{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px;margin:16px 0}
+.seg button{flex:1;padding:10px 4px;border:0;border-radius:9px;background:transparent;color:var(--muted);font-size:16px;cursor:pointer}
+.seg button.on{background:var(--gold);color:#111;font-weight:700}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:14px}
+.hero{text-align:center;padding:26px 18px 20px}
+#rec{width:170px;height:170px;border-radius:50%;border:0;background:var(--gold);color:#111;font:700 20px system-ui,"Noto Sans Devanagari",sans-serif;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;margin:0 auto;box-shadow:0 10px 30px #0006}
+#rec .ic{font-size:44px;line-height:1}
+#rec.on{background:var(--red);color:#fff;animation:pulse 1.2s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,77,109,.6)}70%{box-shadow:0 0 0 26px rgba(255,77,109,0)}100%{box-shadow:0 0 0 0 rgba(255,77,109,0)}}
+#status{margin-top:16px;font-size:18px;font-weight:600;min-height:26px}
+#timer{color:var(--red);font-variant-numeric:tabular-nums;min-height:22px;font-size:16px}
+.meter{height:6px;background:#222733;border-radius:4px;overflow:hidden;margin:12px auto 0;max-width:260px}
+#level{height:100%;width:0;background:var(--green)}
+.heard{font-size:19px;min-height:30px;margin-top:14px;padding:12px 14px;background:#10131a;border-radius:12px;border:1px dashed var(--line);text-align:left}
+.heard.empty{color:#5b6274}
+.h{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--gold);font-weight:700;margin:24px 2px 10px}
+.pending h2{font-size:13px;color:var(--gold);margin:0 0 12px;letter-spacing:.08em;text-transform:uppercase}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.field{background:#10131a;border-radius:12px;padding:10px 12px}
+.field small{display:block;color:var(--muted);font-size:13px}
+.field b{font-size:20px}
+.btns{display:flex;gap:10px;margin-top:14px}
+.btn{flex:1;padding:14px;border-radius:12px;border:0;background:var(--gold);color:#111;font:700 18px system-ui,"Noto Sans Devanagari",sans-serif;cursor:pointer}
+.btn.ghost{background:#262b38;color:var(--ink)}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;color:var(--muted);font-size:13px;font-weight:600;padding:8px 6px;border-bottom:1px solid var(--line)}
+td{padding:12px 6px;border-bottom:1px solid var(--line);font-size:16px}
+td.name{font-weight:700}
+.r{text-align:right}
+tfoot td{font-weight:700;border:0;padding-top:14px;font-size:18px}
+.del{background:none;border:0;color:var(--muted);font-size:16px;cursor:pointer;padding:2px 6px}
+.empty{color:var(--muted);text-align:center;padding:18px 0}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px}
+.stat small{color:var(--muted);font-size:12px;display:block}
+.stat b{font-size:20px}
+.cust{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line)}
+.cust:last-child{border:0}
+.cust b{font-size:17px}
+.muted{color:var(--muted);font-size:14px}
+input{width:100%;font-size:18px;padding:13px 14px;border-radius:12px;border:1px solid var(--line);background:#10131a;color:var(--ink)}
+.row{display:flex;gap:10px}
+.note{color:#5b6274;font-size:13px;text-align:center;margin-top:26px}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#f5f6fa;color:#111;padding:12px 14px;border-radius:14px;display:none;align-items:center;gap:14px;box-shadow:0 10px 30px #000a;max-width:94%;font-size:16px}
+.toast button{background:#111;color:#fff;border:0;padding:9px 13px;border-radius:9px;font-size:15px;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Voice Khata<span class="dot">.</span></h1>
+    <button class="link" id="reset" data-t="reset"></button>
+  </header>
+
+  <div class="seg" id="seg">
+    <button data-l="hi">हिंदी</button>
+    <button data-l="en">English</button>
+    <button data-l="mr">मराठी</button>
+  </div>
+
+  <div class="card hero">
+    <button id="rec"><span class="ic">🎙</span><span id="recLabel"></span></button>
+    <div id="status"></div>
+    <div id="timer"></div>
+    <div class="meter"><div id="level"></div></div>
+    <div class="heard empty" id="heard"></div>
+  </div>
+
+  <div class="card pending" id="pending" hidden></div>
+
+  <div class="h"><span data-t="todayT"></span> · <span id="todayCount">0</span></div>
+  <div class="card" style="padding:6px 14px">
+    <div class="empty" id="emptyToday" data-t="empty"></div>
+    <table id="tableWrap" hidden>
+      <thead><tr>
+        <th data-t="colName"></th><th data-t="colItem"></th><th data-t="dateLbl"></th><th class="r" data-t="colPrice"></th><th></th>
+      </tr></thead>
+      <tbody id="rows"></tbody>
+      <tfoot id="foot"></tfoot>
+    </table>
+  </div>
+
+  <div class="h" data-t="khata"></div>
+  <div class="stats" id="stats"></div>
+  <div class="card" style="margin-top:10px" id="khata"></div>
+
+  <div class="h" data-t="typeT"></div>
+  <div class="row">
+    <input id="typed" data-ph="typePh">
+    <button class="btn" id="typedGo" style="flex:0 0 90px">OK</button>
+  </div>
+
+  <p class="note">Demo: no WhatsApp, no payments. Data stays on this device.</p>
+</div>
+
+<div class="toast" id="toast"><span id="toastText"></span><button id="undo"></button></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const KEY = 'vk_v4';
+const CODE = {en:'en-IN', hi:'hi-IN', mr:'mr-IN'};
+let lang = localStorage.getItem('vk_lang') || 'en';
+
+const L = {
+ en:{rec:'Record', stop:'Stop', idle:'Tap Record and speak', recording:'Recording. Tap Stop to save.',
+   heard:'What you say shows here', todayT:"Today's entries", empty:'No entries yet today',
+   colName:'Name', colItem:'Item', dateLbl:'Date', colPrice:'Price', total:'Total',
+   khata:'Khata', custs:'Customers', today:'Today', sum:'Today total', balance:'Total udhar',
+   entries:'entries', pendT:'Check and add', add:'Add to khata', cancel:'Cancel',
+   saved:'Saved', undo:'Undo', undone:'Removed', again:'Say it again',
+   noName:'Name missing. Say the customer name.', noAmt:'Price missing. Say the amount.',
+   confirm:(n,i,a)=>`${n}, ${i}, ${a} rupees. Add?`, typeT:'Type it',
+   typePh:'Neeraj brought five rupees milk', nosr:'Voice does not work on this phone. Type it below.',
+   mic:'Allow microphone access.', reset:'Reset data', resetQ:'Delete all khata data on this device?',
+   item:'Item', none:'No customers yet'},
+ hi:{rec:'रिकॉर्ड', stop:'रोको', idle:'रिकॉर्ड दबाओ और बोलो', recording:'रिकॉर्ड हो रहा है। सेव के लिए रोको दबाओ।',
+   heard:'आपकी बात यहां दिखेगी', todayT:'आज की एंट्री', empty:'आज अभी कोई एंट्री नहीं',
+   colName:'नाम', colItem:'सामान', dateLbl:'तारीख', colPrice:'दाम', total:'कुल',
+   khata:'खाता', custs:'ग्राहक', today:'आज', sum:'आज का कुल', balance:'कुल उधार',
+   entries:'एंट्री', pendT:'जांचो और जोड़ो', add:'खाते में जोड़ो', cancel:'रद्द',
+   saved:'सेव हो गया', undo:'वापस करो', undone:'हटा दिया', again:'फिर से बोलो',
+   noName:'नाम नहीं मिला। ग्राहक का नाम बोलो।', noAmt:'दाम नहीं मिला। रकम बोलो।',
+   confirm:(n,i,a)=>`${n}, ${i}, ${a} रुपये. जोड़ें?`, typeT:'लिखो',
+   typePh:'नीरज ने पांच रुपये का दूध लिया', nosr:'इस फोन पर आवाज़ नहीं चल रही। नीचे लिखो।',
+   mic:'माइक की अनुमति दो।', reset:'डेटा मिटाओ', resetQ:'इस फोन का सारा खाता डेटा हटाएं?',
+   item:'सामान', none:'अभी कोई ग्राहक नहीं'},
+ mr:{rec:'रेकॉर्ड', stop:'थांबवा', idle:'रेकॉर्ड दाबा आणि बोला', recording:'रेकॉर्ड सुरू आहे. सेव्ह करण्यासाठी थांबवा दाबा.',
+   heard:'तुम्ही बोललेले इथे दिसेल', todayT:'आजच्या नोंदी', empty:'आज अजून नोंद नाही',
+   colName:'नाव', colItem:'वस्तू', dateLbl:'तारीख', colPrice:'किंमत', total:'एकूण',
+   khata:'खाते', custs:'ग्राहक', today:'आज', sum:'आजची एकूण', balance:'एकूण उधार',
+   entries:'नोंदी', pendT:'तपासा आणि जोडा', add:'खात्यात जोडा', cancel:'रद्द',
+   saved:'सेव्ह झाले', undo:'परत करा', undone:'काढले', again:'पुन्हा सांगा',
+   noName:'नाव मिळाले नाही. ग्राहकाचे नाव सांगा.', noAmt:'किंमत मिळाली नाही. रक्कम सांगा.',
+   confirm:(n,i,a)=>`${n}, ${i}, ${a} रुपये. जोडू?`, typeT:'टाइप करा',
+   typePh:'नीरजने पाच रुपयांचे दूध घेतले', nosr:'या फोनवर आवाज चालत नाही. खाली टाइप करा.',
+   mic:'मायक्रोफोनची परवानगी द्या.', reset:'डेटा पुसा', resetQ:'या फोनवरील सर्व खाते डेटा हटवायचा?',
+   item:'वस्तू', none:'अजून ग्राहक नाहीत'}
+};
+
+const DIG = {'०':0,'१':1,'२':2,'३':3,'४':4,'५':5,'६':6,'७':7,'८':8,'९':9};
+const NUM = {zero:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,
+  fifteen:15,twenty:20,thirty:30,forty:40,fifty:50,hundred:100,thousand:1000,
+  ek:1,एक:1,do:2,दो:2,दोन:2,teen:3,तीन:3,char:4,chaar:4,चार:4,paanch:5,panch:5,paach:5,पांच:5,पाच:5,पाँच:5,
+  chhe:6,chha:6,छह:6,सहा:6,saat:7,सात:7,aath:8,आठ:8,nau:9,नौ:9,नऊ:9,das:10,dus:10,दस:10,दहा:10,
+  bees:20,vees:20,बीस:20,वीस:20,chalis:40,पचास:50,pachas:50,pachaas:50,सौ:100,sau:100,शंभर:100,
+  hazar:1000,hazaar:1000,हजार:1000};
+const STOP = new Set(['brought','bought','took','got','paid','gave','owes','owe','for','of','the','a','an','and',
+  'ko','ne','la','को','ने','ला','ka','ki','ke','का','की','के','cha','chi','che','चा','ची','चे',
+  'rupees','rupee','rupaye','rupaya','rs','रुपये','रुपए','रुपया','रु','udhar','udhaar','credit','likho','lo','liya',
+  'aaj','kal','today','tomorrow','udya','आज','कल','उद्या','add','karo']);
+
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+const cap = s => s ? s[0].toUpperCase() + s.slice(1).toLowerCase() : s;
+const uid = () => Math.random().toString(36).slice(2, 10);
+const TODAY = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+const fmtDate = iso => { const [y, m, d] = iso.split('-'); return `${d}/${m}`; };
+function lev(a, b) {
+  const m = Array.from({length: b.length + 1}, (_, i) => [i]);
+  for (let j = 1; j <= a.length; j++) m[0][j] = j;
+  for (let i = 1; i <= b.length; i++) for (let j = 1; j <= a.length; j++)
+    m[i][j] = Math.min(m[i-1][j] + 1, m[i][j-1] + 1, m[i-1][j-1] + (a[j-1] === b[i-1] ? 0 : 1));
+  return m[b.length][a.length];
+}
+
+/* ---------- storage ---------- */
+function load() {
+  try {
+    const d = JSON.parse(localStorage.getItem(KEY));
+    if (d && Array.isArray(d.customers) && Array.isArray(d.entries)) return d;
+  } catch (_) {}
+  return {customers: [], entries: []};
+}
+function persist(db) { localStorage.setItem(KEY, JSON.stringify(db)); }
+
+function findOrCreate(db, name) {
+  const k = name.toLowerCase();
+  let c = db.customers.find(x => x.name.toLowerCase() === k)
+       || db.customers.find(x => k.length > 3 && lev(k, x.name.toLowerCase()) <= 1);
+  if (!c) { c = {id: uid(), name, createdAt: Date.now()}; db.customers.push(c); }
+  return c;
+}
+function commit(p) {
+  const db = load(), c = findOrCreate(db, p.name);
+  const e = {id: uid(), customerId: c.id, item: p.item, amount: p.amount, date: TODAY(), createdAt: Date.now()};
+  db.entries.push(e); persist(db);
+  return e;
+}
+
+/* ---------- parsing ---------- */
+function norm(s) {
+  return s.replace(/[०-९]/g, c => DIG[c]).replace(/[₹,।.!?]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+function numAt(toks, i) {
+  let total = 0, cur = 0, n = 0, j = i;
+  for (; j < toks.length; j++) {
+    const w = toks[j].toLowerCase(), digit = /^\d+$/.test(w);
+    const v = digit ? +w : NUM[w];
+    if (v === undefined) break;
+    n++;
+    if (digit) { cur += v; j++; break; }
+    if (v === 100) cur = (cur || 1) * 100;
+    else if (v === 1000) { total += (cur || 1) * 1000; cur = 0; }
+    else cur += v;
+  }
+  return n ? {value: total + cur, end: j} : null;
+}
+// "Neeraj brought five rupees milk" -> {name:'Neeraj', item:'Milk', amount:5}
+function parseEntry(raw) {
+  const toks = norm(raw).split(' ').filter(Boolean);
+  let amt = null, ai = -1;
+  for (let i = 0; i < toks.length && !amt; i++) { amt = numAt(toks, i); ai = i; }
+  if (!amt) return {error: 'amount'};
+  const nameToks = toks.slice(0, ai).filter(t => !STOP.has(t.toLowerCase()));
+  if (!nameToks.length) return {error: 'name'};
+  const itemToks = toks.slice(amt.end).filter(t => !STOP.has(t.toLowerCase()));
+  return {name: cap(nameToks[0]), item: itemToks.length ? cap(itemToks.join(' ')) : L[lang].item, amount: amt.value};
+}
+
+/* ---------- speech out ---------- */
+function say(text) {
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text); u.lang = CODE[lang];
+  speechSynthesis.speak(u);
+}
+const setStatus = t => { $('status').textContent = t; };
+
+/* ---------- process one utterance (voice or typed) ---------- */
+let pending = null;
+function process(text) {
+  showHeard(text);
+  const p = parseEntry(text);
+  if (p.error === 'amount') { setStatus(L[lang].again); return say(L[lang].again); }
+  if (p.error === 'name')   { setStatus(L[lang].noName); return say(L[lang].noName); }
+  setStatus('');
+  showPending(p);
+}
+
+function showPending(p, speak = true) {
+  pending = p;
+  const box = $('pending');
+  box.hidden = false;
+  box.innerHTML = `<h2>${L[lang].pendT}</h2>
+    <div class="fields">
+      <div class="field"><small>${L[lang].colName}</small><b>${esc(p.name)}</b></div>
+      <div class="field"><small>${L[lang].colItem}</small><b>${esc(p.item)}</b></div>
+      <div class="field"><small>${L[lang].dateLbl}</small><b>${fmtDate(TODAY())}</b></div>
+      <div class="field"><small>${L[lang].colPrice}</small><b>₹${p.amount}</b></div>
+    </div>
+    <div class="btns">
+      <button class="btn" id="addBtn">${L[lang].add}</button>
+      <button class="btn ghost" id="cancelBtn">${L[lang].cancel}</button>
+    </div>`;
+  $('addBtn').onclick = confirmAdd;
+  $('cancelBtn').onclick = cancelPending;
+  if (speak) say(L[lang].confirm(p.name, p.item, p.amount));
+}
+function hidePending() { pending = null; $('pending').hidden = true; $('pending').innerHTML = ''; }
+
+function confirmAdd() {
+  if (!pending) return;
+  const p = pending;
+  const e = commit(p);
+  hidePending(); render();
+  toast(`${p.name} · ${p.item} · ₹${p.amount}`, e.id);
+  say(L[lang].saved); setStatus(L[lang].saved);
+}
+function cancelPending() { hidePending(); setStatus(''); }
+
+let toastT;
+function toast(msg, id) {
+  clearTimeout(toastT);
+  $('toastText').textContent = msg;
+  $('undo').textContent = L[lang].undo;
+  $('toast').style.display = 'flex';
+  $('undo').onclick = () => {
+    const db = load(); db.entries = db.entries.filter(x => x.id !== id); persist(db);
+    $('toast').style.display = 'none'; render(); say(L[lang].undone);
+  };
+  toastT = setTimeout(() => $('toast').style.display = 'none', 10000);
+}
+
+/* ---------- render ---------- */
+function render() {
+  const db = load(), day = TODAY();
+  const nameOf = id => (db.customers.find(c => c.id === id) || {name: '?'}).name;
+  const today = db.entries.filter(e => e.date === day).sort((a, b) => a.createdAt - b.createdAt);
+  const sum = today.reduce((s, e) => s + e.amount, 0);
+
+  $('todayCount').textContent = today.length;
+  $('emptyToday').hidden = today.length > 0;
+  $('tableWrap').hidden = today.length === 0;
+  $('rows').innerHTML = today.map(e => `<tr>
+      <td class="name">${esc(nameOf(e.customerId))}</td><td>${esc(e.item)}</td>
+      <td>${fmtDate(e.date)}</td><td class="r">₹${e.amount}</td>
+      <td class="r"><button class="del" data-id="${e.id}" aria-label="remove">✕</button></td></tr>`).join('');
+  $('foot').innerHTML = `<tr><td colspan="3">${L[lang].total}</td><td class="r">₹${sum}</td><td></td></tr>`;
+
+  $('stats').innerHTML = `
+    <div class="stat"><small>${L[lang].custs}</small><b>${db.customers.length}</b></div>
+    <div class="stat"><small>${L[lang].today}</small><b>${today.length}</b></div>
+    <div class="stat"><small>${L[lang].sum}</small><b>₹${sum}</b></div>`;
+
+  const per = db.customers.map(c => {
+    const es = db.entries.filter(e => e.customerId === c.id);
+    return {name: c.name, total: es.reduce((s, e) => s + e.amount, 0), n: es.length};
+  }).filter(x => x.n).sort((a, b) => b.total - a.total);
+  $('khata').innerHTML = per.length
+    ? per.map(x => `<div class="cust"><div><b>${esc(x.name)}</b><div class="muted">${x.n} ${L[lang].entries}</div></div>
+        <b>₹${x.total}</b></div>`).join('')
+    : `<div class="empty">${L[lang].none}</div>`;
+}
+function showHeard(t) {
+  $('heard').textContent = t || L[lang].heard;
+  $('heard').classList.toggle('empty', !t);
+}
+
+/* ---------- recording ---------- */
+let rec = null, recording = false, finalText = '', interimText = '', t0 = 0, tick = null, meterStream = null;
+
+function setRecUI(on) {
+  $('rec').classList.toggle('on', on);
+  $('recLabel').textContent = on ? L[lang].stop : L[lang].rec;
+  if (!on) $('timer').textContent = '';
+}
+
+function startRec() {
+  if (!SR) { setStatus(L[lang].nosr); return say(L[lang].nosr); }
+  hidePending();
+  rec = new SR();
+  rec.lang = CODE[lang]; rec.continuous = true; rec.interimResults = true;
+  finalText = ''; interimText = '';
+  rec.onresult = e => {
+    interimText = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const r = e.results[i];
+      if (r.isFinal) finalText += r[0].transcript + ' ';
+      else interimText += r[0].transcript;
+    }
+    showHeard((finalText + interimText).trim());
+  };
+  rec.onerror = e => {
+    if (e.error === 'no-speech' || e.error === 'aborted') return;
+    setStatus(e.error === 'not-allowed' ? L[lang].mic : L[lang].again);
+  };
+  rec.onend = () => { if (recording) { try { rec.start(); } catch (_) {} } };
+
+  recording = true;
+  setRecUI(true);
+  setStatus(L[lang].recording);
+  showHeard('');
+  t0 = Date.now();
+  tick = setInterval(() => {
+    const s = Math.floor((Date.now() - t0) / 1000);
+    $('timer').textContent = '● ' + String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+  }, 250);
+  rec.start();
+  startMeter();
+}
+
+function stopRec() {
+  if (!recording) return;
+  recording = false;
+  clearInterval(tick);
+  setRecUI(false);
+  stopMeter();
+  try { rec.stop(); } catch (_) {}
+  setTimeout(() => {
+    const text = (finalText + interimText).trim();
+    finalText = ''; interimText = '';
+    if (!text) { setStatus(L[lang].again); return say(L[lang].again); }
+    process(text);
+  }, 700);
+}
+
+$('rec').onclick = () => recording ? stopRec() : startRec();
+
+async function startMeter() {
+  try {
+    meterStream = await navigator.mediaDevices.getUserMedia({audio: true});
+    const ctx = new AudioContext(), an = ctx.createAnalyser(), buf = new Uint8Array(an.fftSize);
+    ctx.createMediaStreamSource(meterStream).connect(an);
+    const loop = () => {
+      if (!meterStream) return;
+      an.getByteTimeDomainData(buf);
+      let p = 0; for (const v of buf) { const x = (v - 128) / 128; p += x * x; }
+      $('level').style.width = Math.min(100, Math.sqrt(p / buf.length) * 400) + '%';
+      requestAnimationFrame(loop);
+    };
+    loop();
+  } catch (_) { /* meter is optional */ }
+}
+function stopMeter() {
+  if (meterStream) { meterStream.getTracks().forEach(t => t.stop()); meterStream = null; }
+  $('level').style.width = '0';
+}
+
+/* ---------- language and labels ---------- */
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll('#seg button').forEach(b => b.classList.toggle('on', b.dataset.l === lang));
+  document.querySelectorAll('[data-t]').forEach(el => el.textContent = L[lang][el.dataset.t]);
+  document.querySelectorAll('[data-ph]').forEach(el => el.placeholder = L[lang][el.dataset.ph]);
+  setRecUI(recording);
+  if (!recording) setStatus(L[lang].idle);
+  if (!$('heard').textContent.trim() || $('heard').classList.contains('empty')) showHeard('');
+  if (pending) showPending(pending, false);
+  render();
+}
+function setLang(code) { lang = code; localStorage.setItem('vk_lang', code); applyLang(); }
+
+/* ---------- wire up ---------- */
+document.querySelectorAll('#seg button').forEach(b => b.onclick = () => setLang(b.dataset.l));
+$('typedGo').onclick = () => { const v = $('typed').value.trim(); if (v) process(v); $('typed').value = ''; };
+$('typed').onkeydown = e => { if (e.key === 'Enter') $('typedGo').click(); };
+$('rows').onclick = e => {
+  const b = e.target.closest('.del'); if (!b) return;
+  const db = load(); db.entries = db.entries.filter(x => x.id !== b.dataset.id); persist(db); render();
+};
+$('reset').onclick = () => { if (confirm(L[lang].resetQ)) { localStorage.removeItem(KEY); hidePending(); render(); } };
+
+applyLang();
+</script>
+</body>
+</html>
